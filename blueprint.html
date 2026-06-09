@@ -602,87 +602,368 @@
             color: var(--red2)
         }
 
-        /* Association Map */
-        .assoc-map {
+        /* ===== Association Map v2 ===== */
+        .erm-wrap {
             background: var(--bg2);
             border: 1px solid var(--border);
             border-radius: var(--radius);
-            padding: 24px;
             margin: 20px 0;
-            overflow-x: auto
+            overflow: hidden
         }
 
-        .assoc-map svg {
+        .erm-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+            gap: 8px
+        }
+
+        .erm-toolbar .erm-hint {
+            font-size: .72rem;
+            color: var(--text3)
+        }
+
+        .erm-toolbar .erm-legend {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap
+        }
+
+        .erm-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: .68rem;
+            color: var(--text3)
+        }
+
+        .erm-legend-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 2px
+        }
+
+        .erm-canvas {
+            position: relative;
             width: 100%;
-            height: auto;
-            max-width: 700px;
-            margin: 0 auto;
-            display: block
+            padding-bottom: 58%;
+            min-height: 360px;
+            overflow: hidden
         }
 
-        .assoc-node {
+        .erm-canvas svg.erm-edges {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1
+        }
+
+        .erm-edge {
+            stroke: var(--border2);
+            stroke-width: 1.5;
+            fill: none;
+            transition: stroke .35s, stroke-width .35s, opacity .35s
+        }
+
+        .erm-edge.dashed {
+            stroke-dasharray: 6 4
+        }
+
+        .erm-edge-label {
+            font-family: 'Inter', sans-serif;
+            font-size: 9px;
+            fill: var(--text3);
+            transition: fill .35s, opacity .35s;
+            pointer-events: none
+        }
+
+        .erm-canvas.has-focus .erm-edge {
+            opacity: .08;
+            stroke-width: 1
+        }
+
+        .erm-canvas.has-focus .erm-edge.highlight {
+            opacity: 1;
+            stroke-width: 2.5;
+            stroke: var(--accent2);
+            filter: drop-shadow(0 0 4px rgba(59, 130, 246, .35))
+        }
+
+        .erm-canvas.has-focus .erm-edge-label {
+            opacity: .06
+        }
+
+        .erm-canvas.has-focus .erm-edge-label.highlight {
+            opacity: 1;
+            fill: var(--accent2)
+        }
+
+        .erm-node {
+            position: absolute;
+            z-index: 2;
             cursor: pointer;
+            transform: translate(-50%, -50%);
+            transition: transform .35s cubic-bezier(.4, 0, .2, 1), opacity .35s
+        }
+
+        .erm-node-inner {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: 10px;
+            background: var(--bg3);
+            border: 1.5px solid var(--border2);
+            white-space: nowrap;
+            transition: border-color .25s, background .25s, box-shadow .25s
+        }
+
+        .erm-node-icon {
+            font-size: 1rem;
+            flex-shrink: 0
+        }
+
+        .erm-node-label {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: .78rem;
+            font-weight: 600;
+            color: var(--text)
+        }
+
+        .erm-node-sub {
+            font-size: .6rem;
+            color: var(--text3);
+            font-weight: 400;
+            display: block;
+            margin-top: 1px
+        }
+
+        .erm-node:hover .erm-node-inner {
+            box-shadow: 0 0 20px var(--accent-glow)
+        }
+
+        .erm-node.custom .erm-node-inner {
+            border-style: dashed
+        }
+
+        .erm-node.active .erm-node-inner {
+            border-color: var(--accent) !important;
+            background: var(--accent-glow);
+            box-shadow: 0 0 24px var(--accent-glow), 0 0 0 3px rgba(59, 130, 246, .12)
+        }
+
+        .erm-canvas.has-focus .erm-node {
+            opacity: .2;
+            transform: translate(-50%, -50%) scale(.92)
+        }
+
+        .erm-canvas.has-focus .erm-node.highlight,
+        .erm-canvas.has-focus .erm-node.active {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1)
+        }
+
+        .erm-canvas.has-focus .erm-node.active {
+            transform: translate(-50%, -50%) scale(1.05)
+        }
+
+        .erm-node[data-entity="vendor"] .erm-node-inner {
+            border-color: var(--purple)
+        }
+
+        .erm-node[data-entity="productline"] .erm-node-inner {
+            border-color: var(--cyan)
+        }
+
+        .erm-node[data-entity="company"] .erm-node-inner {
+            border-color: var(--accent)
+        }
+
+        .erm-node[data-entity="deal"] .erm-node-inner {
+            border-color: var(--green)
+        }
+
+        .erm-node[data-entity="contact"] .erm-node-inner {
+            border-color: var(--amber)
+        }
+
+        .erm-node[data-entity="ticket"] .erm-node-inner {
+            border-color: var(--red)
+        }
+
+        .erm-node[data-entity="tradeshow"] .erm-node-inner {
+            border-color: var(--text3)
+        }
+
+        .erm-conn-count {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            min-width: 18px;
+            height: 18px;
+            border-radius: 9px;
+            background: var(--accent);
+            color: #fff;
+            font-size: .58rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 5px;
+            z-index: 3;
+            font-family: 'Space Grotesk', sans-serif;
+            pointer-events: none;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, .4)
+        }
+
+        .erm-detail {
+            border-top: 1px solid var(--border);
+            overflow: hidden;
+            max-height: 0;
+            transition: max-height .45s ease
+        }
+
+        .erm-detail.open {
+            max-height: 700px
+        }
+
+        .erm-detail-inner {
+            padding: 20px 24px
+        }
+
+        .erm-detail-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px
+        }
+
+        .erm-detail-header .erm-detail-icon {
+            font-size: 1.3rem
+        }
+
+        .erm-detail-header h4 {
+            font-size: 1rem;
+            color: var(--text)
+        }
+
+        .erm-detail-header .erm-close {
+            margin-left: auto;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            border: 1px solid var(--border2);
+            background: transparent;
+            color: var(--text3);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .85rem;
             transition: var(--transition)
         }
 
-        .assoc-node:hover rect,
-        .assoc-node:hover circle {
-            filter: brightness(1.3)
-        }
-
-        .assoc-node text {
-            font-family: 'Space Grotesk', sans-serif;
-            font-size: 11px;
-            font-weight: 600
-        }
-
-        .assoc-line {
-            stroke: var(--border2);
-            stroke-width: 1.5;
-            fill: none
-        }
-
-        .assoc-label-text {
-            font-family: 'Inter', sans-serif;
-            font-size: 8px;
-            fill: var(--text3)
-        }
-
-        /* Assoc detail panel */
-        .assoc-detail {
+        .erm-detail-header .erm-close:hover {
             background: var(--bg3);
-            border: 1px solid var(--border2);
+            color: var(--text)
+        }
+
+        .erm-detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 10px
+        }
+
+        .erm-assoc-card {
+            padding: 10px 14px;
+            background: var(--bg3);
+            border: 1px solid var(--border);
             border-radius: var(--radius-sm);
-            padding: 16px;
-            margin-top: 16px;
-            display: none;
-            animation: fadeIn .3s ease
+            transition: var(--transition)
         }
 
-        .assoc-detail.visible {
-            display: block
+        .erm-assoc-card:hover {
+            border-color: var(--accent);
+            background: var(--accent-glow)
         }
 
-        .assoc-detail h4 {
-            font-size: .9rem;
-            margin-bottom: 10px;
-            color: var(--accent2)
-        }
-
-        .assoc-label-list {
+        .erm-assoc-target {
+            font-size: .75rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 5px;
             display: flex;
-            flex-wrap: wrap;
+            align-items: center;
             gap: 6px
         }
 
-        .assoc-label-chip {
-            padding: 4px 10px;
-            border-radius: 4px;
-            font-size: .72rem;
+        .erm-assoc-target .arr {
+            color: var(--text3);
+            font-size: .6rem
+        }
+
+        .erm-assoc-labels {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px
+        }
+
+        .erm-assoc-label {
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: .66rem;
             font-weight: 500;
-            background: var(--accent-glow);
+            background: rgba(59, 130, 246, .1);
             color: var(--accent2);
-            border: 1px solid rgba(59, 130, 246, .2)
+            border: 1px solid rgba(59, 130, 246, .15)
+        }
+
+        @media(max-width:900px) {
+            .erm-canvas {
+                padding-bottom: 90%;
+                min-height: 400px
+            }
+
+            .erm-node-inner {
+                padding: 7px 12px
+            }
+
+            .erm-node-label {
+                font-size: .7rem
+            }
+
+            .erm-node-sub {
+                display: none
+            }
+
+            .erm-detail-grid {
+                grid-template-columns: 1fr
+            }
+        }
+
+        @media(max-width:500px) {
+            .erm-canvas {
+                padding-bottom: 140%;
+                min-height: 480px
+            }
+
+            .erm-node-inner {
+                padding: 6px 9px;
+                gap: 5px
+            }
+
+            .erm-node-icon {
+                font-size: .8rem
+            }
+
+            .erm-node-label {
+                font-size: .62rem
+            }
         }
 
         /* Forms */
@@ -1242,65 +1523,25 @@
                 <p>Associations wire everything into a connected system. Click any node to see its association labels.
                 </p>
 
-                <div class="assoc-map">
-                    <svg viewBox="0 0 700 420" xmlns="http://www.w3.org/2000/svg">
-                        <!-- Lines -->
-                        <line x1="350" y1="40" x2="350" y2="130" class="assoc-line" />
-                        <line x1="350" y1="170" x2="170" y2="250" class="assoc-line" />
-                        <line x1="350" y1="170" x2="530" y2="250" class="assoc-line" />
-                        <line x1="170" y1="290" x2="170" y2="370" class="assoc-line" />
-                        <line x1="530" y1="290" x2="530" y2="370" class="assoc-line" />
-                        <line x1="530" y1="290" x2="400" y2="370" class="assoc-line" />
-                        <line x1="170" y1="250" x2="530" y2="250" class="assoc-line" stroke-dasharray="6,4" />
-                        <line x1="170" y1="370" x2="170" y2="400" class="assoc-line" stroke-dasharray="4,4" />
-                        <!-- Labels on lines -->
-                        <text x="360" y="90" class="assoc-label-text">supplies</text>
-                        <text x="235" y="200" class="assoc-label-text">purchased by</text>
-                        <text x="440" y="200" class="assoc-label-text">included in</text>
-                        <text x="180" y="335" class="assoc-label-text">works at</text>
-                        <text x="540" y="335" class="assoc-label-text">generates</text>
-                        <text x="330" y="240" class="assoc-label-text">associated</text>
-                        <text x="100" y="410" class="assoc-label-text">met at</text>
-
-                        <!-- Nodes -->
-                        <g class="assoc-node" onclick="showAssoc('vendor')">
-                            <rect x="290" y="10" width="120" height="40" rx="8" fill="#1a2236" stroke="#8b5cf6"
-                                stroke-width="1.5" /><text x="350" y="35" fill="#a78bfa"
-                                text-anchor="middle">VENDOR</text>
-                        </g>
-                        <g class="assoc-node" onclick="showAssoc('productline')">
-                            <rect x="290" y="130" width="120" height="40" rx="8" fill="#1a2236" stroke="#06b6d4"
-                                stroke-width="1.5" /><text x="350" y="155" fill="#22d3ee" text-anchor="middle">PRODUCT
-                                LINE</text>
-                        </g>
-                        <g class="assoc-node" onclick="showAssoc('company')">
-                            <rect x="110" y="250" width="120" height="40" rx="8" fill="#1a2236" stroke="#3b82f6"
-                                stroke-width="1.5" /><text x="170" y="275" fill="#60a5fa"
-                                text-anchor="middle">COMPANY</text>
-                        </g>
-                        <g class="assoc-node" onclick="showAssoc('deal')">
-                            <rect x="470" y="250" width="120" height="40" rx="8" fill="#1a2236" stroke="#10b981"
-                                stroke-width="1.5" /><text x="530" y="275" fill="#34d399"
-                                text-anchor="middle">DEAL</text>
-                        </g>
-                        <g class="assoc-node" onclick="showAssoc('contact')">
-                            <rect x="110" y="360" width="120" height="40" rx="8" fill="#1a2236" stroke="#f59e0b"
-                                stroke-width="1.5" /><text x="170" y="385" fill="#fbbf24"
-                                text-anchor="middle">CONTACT</text>
-                        </g>
-                        <g class="assoc-node" onclick="showAssoc('ticket')">
-                            <rect x="470" y="360" width="120" height="40" rx="8" fill="#1a2236" stroke="#ef4444"
-                                stroke-width="1.5" /><text x="530" y="385" fill="#f87171"
-                                text-anchor="middle">TICKET</text>
-                        </g>
-                        <g class="assoc-node" onclick="showAssoc('tradeshow')">
-                            <rect x="70" y="415" width="120" height="32" rx="6" fill="#1a2236" stroke="#64748b"
-                                stroke-width="1" stroke-dasharray="4,3" /><text x="130" y="435" fill="#94a3b8"
-                                text-anchor="middle" font-size="10">TRADE SHOW</text>
-                        </g>
-                    </svg>
+                <div class="erm-wrap" id="ermWrap">
+                    <div class="erm-toolbar">
+                        <span class="erm-hint">Click a node to explore its associations. Click again or ✕ to
+                            deselect.</span>
+                        <div class="erm-legend">
+                            <span class="erm-legend-item"><span class="erm-legend-dot"
+                                    style="background:var(--accent)"></span>Standard</span>
+                            <span class="erm-legend-item"><span class="erm-legend-dot"
+                                    style="background:var(--cyan);border:1px dashed var(--cyan)"></span>Custom</span>
+                        </div>
+                    </div>
+                    <div class="erm-canvas" id="ermCanvas">
+                        <svg class="erm-edges" id="ermSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+                        <!-- Nodes injected by JS -->
+                    </div>
+                    <div class="erm-detail" id="ermDetail">
+                        <div class="erm-detail-inner" id="ermDetailInner"></div>
+                    </div>
                 </div>
-                <div class="assoc-detail" id="assocDetail"></div>
             </div>
 
             <!-- FORMS -->
@@ -1457,15 +1698,149 @@
             { n: 'RFQ Received', s: 1 }, { n: 'Spec Review', s: 2 }, { n: 'Vendor Sourcing', s: 3 }, { n: 'Bid Submitted', s: 4 }, { n: 'Evaluation Period', s: 5 }, { n: 'Awarded', s: 6, c: 'won' }, { n: 'Not Awarded', s: 7, c: 'lost' }
         ];
 
-        const assocData = {
-            vendor: { title: 'Vendor Associations', labels: ['Manufacturer → Product Line', 'Escalation Target → Ticket', 'Vendor involvement → Deal'] },
-            productline: { title: 'Product Line Associations', labels: ['Active Buyer → Company', 'Past Buyer → Company', 'Prospect → Company', 'Included in → Deal', 'Technical expert → Contact'] },
-            company: { title: 'Company → Contact Labels', labels: ['Procurement Lead', 'AP Contact', 'Technical Contact', 'Executive Sponsor', 'Warehouse Receiver'] },
-            deal: { title: 'Deal Association Labels', labels: ['Decision Maker → Contact', 'Influencer → Contact', 'Requester → Contact', 'Primary Account → Company', 'Ship-To Account → Company', 'Bill-To Account → Company', 'Originating Order → Ticket'] },
-            contact: { title: 'Contact Association Labels', labels: ['Attendee → Trade Show', 'Booth Visitor → Trade Show', 'Speaker → Trade Show', 'Works at → Company', 'Role in → Deal'] },
-            ticket: { title: 'Ticket Associations', labels: ['Originating Order → Deal', 'Escalation Target → Vendor', 'Reported by → Contact', 'Belongs to → Company'] },
-            tradeshow: { title: 'Trade Show Associations', labels: ['Attendee → Contact', 'Sourced → Deal', 'Attended by → Company'] }
+        // ===== ERM GRAPH ENGINE =====
+        const ermNodes = [
+            { id: 'vendor', label: 'Vendor', sub: 'Manufacturer', icon: '🏭', x: 50, y: 8, custom: true },
+            { id: 'productline', label: 'Product Line', sub: 'SKU Groups', icon: '📦', x: 50, y: 30, custom: true },
+            { id: 'company', label: 'Company', sub: 'Account', icon: '🏢', x: 22, y: 52 },
+            { id: 'deal', label: 'Deal', sub: 'Opportunity', icon: '💰', x: 78, y: 52 },
+            { id: 'contact', label: 'Contact', sub: 'Person', icon: '👤', x: 22, y: 78 },
+            { id: 'ticket', label: 'Ticket', sub: 'Support Issue', icon: '🎫', x: 78, y: 78 },
+            { id: 'tradeshow', label: 'Trade Show', sub: 'Event', icon: '🎪', x: 50, y: 95, custom: true }
+        ];
+        const ermEdges = [
+            { from: 'vendor', to: 'productline', label: 'supplies' },
+            { from: 'productline', to: 'company', label: 'purchased by' },
+            { from: 'productline', to: 'deal', label: 'included in' },
+            { from: 'company', to: 'deal', label: 'associated', dashed: true },
+            { from: 'company', to: 'contact', label: 'works at' },
+            { from: 'deal', to: 'ticket', label: 'generates' },
+            { from: 'deal', to: 'contact', label: 'involves', dashed: true },
+            { from: 'contact', to: 'tradeshow', label: 'met at' },
+            { from: 'company', to: 'tradeshow', label: 'attended', dashed: true }
+        ];
+        const ermAssociations = {
+            vendor: {
+                icon: '🏭', name: 'Vendor', connections: [
+                    { target: 'Product Line', labels: ['Manufacturer'] },
+                    { target: 'Ticket', labels: ['Escalation Target'] },
+                    { target: 'Deal', labels: ['Vendor Involvement'] }]
+            },
+            productline: {
+                icon: '📦', name: 'Product Line', connections: [
+                    { target: 'Company', labels: ['Active Buyer', 'Past Buyer', 'Prospect'] },
+                    { target: 'Deal', labels: ['Included in Opportunity'] },
+                    { target: 'Contact', labels: ['Technical Expert', 'Sales Specialist'] }]
+            },
+            company: {
+                icon: '🏢', name: 'Company', connections: [
+                    { target: 'Contact', labels: ['Procurement Lead', 'AP Contact', 'Technical Contact', 'Executive Sponsor', 'Warehouse Receiver'] },
+                    { target: 'Deal', labels: ['Primary Account', 'Ship-To Account', 'Bill-To Account'] },
+                    { target: 'Ticket', labels: ['Account Owner'] },
+                    { target: 'Trade Show', labels: ['Attended Event'] }]
+            },
+            deal: {
+                icon: '💰', name: 'Deal', connections: [
+                    { target: 'Contact', labels: ['Decision Maker', 'Influencer', 'Requester'] },
+                    { target: 'Company', labels: ['Primary Account', 'Ship-To', 'Bill-To'] },
+                    { target: 'Ticket', labels: ['Originating Order'] },
+                    { target: 'Product Line', labels: ['Product Lines Quoted'] }]
+            },
+            contact: {
+                icon: '👤', name: 'Contact', connections: [
+                    { target: 'Company', labels: ['Procurement Lead', 'AP Contact', 'Technical Contact', 'Executive Sponsor', 'Warehouse Receiver'] },
+                    { target: 'Deal', labels: ['Decision Maker', 'Influencer', 'Requester'] },
+                    { target: 'Trade Show', labels: ['Attendee', 'Booth Visitor', 'Speaker'] }]
+            },
+            ticket: {
+                icon: '🎫', name: 'Ticket', connections: [
+                    { target: 'Deal', labels: ['Originating Order'] },
+                    { target: 'Vendor', labels: ['Escalation Target'] },
+                    { target: 'Contact', labels: ['Reported By'] },
+                    { target: 'Company', labels: ['Belongs To'] }]
+            },
+            tradeshow: {
+                icon: '🎪', name: 'Trade Show', connections: [
+                    { target: 'Contact', labels: ['Attendee', 'Booth Visitor', 'Speaker'] },
+                    { target: 'Deal', labels: ['Sourced Opportunity'] },
+                    { target: 'Company', labels: ['Attending Company'] }]
+            }
         };
+        let ermActiveNode = null;
+        function buildERM() {
+            const canvas = document.getElementById('ermCanvas');
+            ermNodes.forEach(n => {
+                const cnt = ermAssociations[n.id]?.connections.reduce((s, c) => s + c.labels.length, 0) || 0;
+                const div = document.createElement('div');
+                div.className = 'erm-node' + (n.custom ? ' custom' : '');
+                div.dataset.entity = n.id;
+                div.style.left = n.x + '%'; div.style.top = n.y + '%';
+                div.innerHTML = `<div class="erm-node-inner"><span class="erm-node-icon">${n.icon}</span><span class="erm-node-label">${n.label}<span class="erm-node-sub">${n.sub}</span></span></div><span class="erm-conn-count">${cnt}</span>`;
+                div.addEventListener('click', () => ermSelect(n.id));
+                canvas.appendChild(div);
+            });
+            drawEdges();
+            window.addEventListener('resize', debounce(drawEdges, 100));
+        }
+        function drawEdges() {
+            const canvas = document.getElementById('ermCanvas'), svg = document.getElementById('ermSvg');
+            const r = canvas.getBoundingClientRect(); if (!r.width) return;
+            svg.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`); svg.innerHTML = '';
+            ermEdges.forEach(e => {
+                const fE = canvas.querySelector(`[data-entity="${e.from}"]`), tE = canvas.querySelector(`[data-entity="${e.to}"]`);
+                if (!fE || !tE) return;
+                const fR = fE.getBoundingClientRect(), tR = tE.getBoundingClientRect();
+                const x1 = fR.left - r.left + fR.width / 2, y1 = fR.top - r.top + fR.height / 2;
+                const x2 = tR.left - r.left + tR.width / 2, y2 = tR.top - r.top + tR.height / 2;
+                const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1;
+                const dist = Math.sqrt(dx * dx + dy * dy), curve = dist * .14;
+                const nx = -dy / dist * curve, ny = dx / dist * curve;
+                const cx = mx + nx, cy = my + ny;
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', `M${x1},${y1} Q${cx},${cy} ${x2},${y2}`);
+                path.classList.add('erm-edge'); if (e.dashed) path.classList.add('dashed');
+                path.dataset.from = e.from; path.dataset.to = e.to; svg.appendChild(path);
+                const lx = (x1 + 2 * cx + x2) / 4, ly = (y1 + 2 * cy + y2) / 4;
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', lx); text.setAttribute('y', ly - 5); text.setAttribute('text-anchor', 'middle');
+                text.classList.add('erm-edge-label'); text.dataset.from = e.from; text.dataset.to = e.to;
+                text.textContent = e.label; svg.appendChild(text);
+            });
+            if (ermActiveNode) applyHL(ermActiveNode);
+        }
+        function ermSelect(id) {
+            const canvas = document.getElementById('ermCanvas'), detail = document.getElementById('ermDetail');
+            if (ermActiveNode === id) {
+                ermActiveNode = null; canvas.classList.remove('has-focus');
+                canvas.querySelectorAll('.erm-node').forEach(n => n.classList.remove('active', 'highlight'));
+                canvas.querySelectorAll('.erm-edge,.erm-edge-label').forEach(el => el.classList.remove('highlight'));
+                detail.classList.remove('open'); return;
+            }
+            ermActiveNode = id; applyHL(id);
+            const d = ermAssociations[id]; if (!d) return;
+            document.getElementById('ermDetailInner').innerHTML = `
+    <div class="erm-detail-header"><span class="erm-detail-icon">${d.icon}</span><h4>${d.name} — Association Labels</h4>
+    <button class="erm-close" onclick="ermSelect('${id}')" title="Close">✕</button></div>
+    <div class="erm-detail-grid">${d.connections.map(c => `<div class="erm-assoc-card">
+      <div class="erm-assoc-target">${d.name} <span class="arr">→</span> ${c.target}</div>
+      <div class="erm-assoc-labels">${c.labels.map(l => `<span class="erm-assoc-label">${l}</span>`).join('')}</div>
+    </div>`).join('')}</div>`;
+            detail.classList.add('open');
+        }
+        function applyHL(id) {
+            const canvas = document.getElementById('ermCanvas'); canvas.classList.add('has-focus');
+            canvas.querySelectorAll('.erm-node').forEach(n => n.classList.remove('active', 'highlight'));
+            canvas.querySelectorAll('.erm-edge,.erm-edge-label').forEach(el => el.classList.remove('highlight'));
+            canvas.querySelector(`[data-entity="${id}"]`)?.classList.add('active', 'highlight');
+            const conn = new Set();
+            canvas.querySelectorAll('.erm-edge').forEach(edge => {
+                if (edge.dataset.from === id || edge.dataset.to === id) { edge.classList.add('highlight'); conn.add(edge.dataset.from === id ? edge.dataset.to : edge.dataset.from); }
+            });
+            canvas.querySelectorAll('.erm-edge-label').forEach(l => { if (l.dataset.from === id || l.dataset.to === id) l.classList.add('highlight') });
+            conn.forEach(c => canvas.querySelector(`[data-entity="${c}"]`)?.classList.add('highlight'));
+        }
+        function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms) } }
+        buildERM();
 
         const forms = [
             {
@@ -1669,14 +2044,6 @@
             renderPipeline(type === 'sales' ? salesPipeline : rfqPipeline);
         }
         renderPipeline(salesPipeline);
-
-        // ===== ASSOCIATIONS =====
-        function showAssoc(key) {
-            const d = assocData[key];
-            const el = document.getElementById('assocDetail');
-            el.className = 'assoc-detail visible fade-in';
-            el.innerHTML = `<h4>${d.title}</h4><div class="assoc-label-list">${d.labels.map(l => `<span class="assoc-label-chip">${l}</span>`).join('')}</div>`;
-        }
 
         // ===== FORMS =====
         document.getElementById('formsList').innerHTML = forms.map(f => `
