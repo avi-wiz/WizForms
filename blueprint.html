@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HubSpot Architecture — B2B Electronics Wholesaler</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        :root {
+            --bg: #0b0f1a;
+            --bg2: #111827;
+            --bg3: #1a2236;
+            --bg4: #232d44;
+            --text: #e2e8f0;
+            --text2: #94a3b8;
+            --text3: #64748b;
+            --accent: #3b82f6;
+            --accent2: #60a5fa;
+            --accent-glow: rgba(59, 130, 246, .15);
+            --amber: #f59e0b;
+            --amber2: #fbbf24;
+            --amber-glow: rgba(245, 158, 11, .12);
+            --green: #10b981;
+            --green2: #34d399;
+            --red: #ef4444;
+            --red2: #f87171;
+            --purple: #8b5cf6;
+            --purple2: #a78bfa;
+            --cyan: #06b6d4;
+            --cyan2: #22d3ee;
+            --border: #1e293b;
+            --border2: #334155;
+            --radius: 10px;
+            --radius-sm: 6px;
+            --shadow: 0 4px 24px rgba(0, 0, 0, .4);
+            --transition: all .25s cubic-bezier(.4, 0, .2, 1);
+        }
+
+        html {
+            scroll-behavior: smooth;
+            font-size: 15px
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.65;
+            overflow-x: hidden
+        }
+
+        h1,
+        h2,
+        h3,
+        h4 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            line-height: 1.2
+        }
+
+        code,
+        .mono {
+            font-family: 'JetBrains Mono', monospace
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg2)
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border2);
+            border-radius: 3px
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text3)
+        }
+
+        /* Layout */
+        .app {
+            display: flex;
+            min-height: 100vh
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 260px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            background: var(--bg2);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            transition: transform .3s ease
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .sidebar-header h2 {
+            font-size: 1rem;
+            color: var(--accent2);
+            letter-spacing: -.02em
+        }
+
+        .sidebar-header p {
+            font-size: .7rem;
+            color: var(--text3);
+            margin-top: 4px;
+            text-transform: uppercase;
+            letter-spacing: .08em
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 0
+        }
+
+        .nav-item {
+            display: block;
+            padding: 8px 20px;
+            font-size: .82rem;
+            color: var(--text2);
+            text-decoration: none;
+            cursor: pointer;
+            transition: var(--transition);
+            border-left: 2px solid transparent
+        }
+
+        .nav-item:hover {
+            color: var(--text);
+            background: var(--accent-glow)
+        }
+
+        .nav-item.active {
+            color: var(--accent2);
+            border-left-color: var(--accent);
+            background: var(--accent-glow)
+        }
+
+        .nav-section-label {
+            padding: 16px 20px 6px;
+            font-size: .65rem;
+            text-transform: uppercase;
+            letter-spacing: .12em;
+            color: var(--text3);
+            font-weight: 600
+        }
+
+        /* Mobile menu */
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 200;
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background: var(--bg3);
+            border: 1px solid var(--border2);
+            color: var(--text);
+            font-size: 1.2rem;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center
+        }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .6);
+            z-index: 99
+        }
+
+        /* Main */
+        .main {
+            margin-left: 260px;
+            flex: 1;
+            max-width: 960px;
+            padding: 40px 48px 120px
+        }
+
+        /* Hero */
+        .hero {
+            margin-bottom: 56px;
+            position: relative
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: var(--accent-glow);
+            border: 1px solid rgba(59, 130, 246, .25);
+            color: var(--accent2);
+            font-size: .72rem;
+            font-weight: 600;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+            margin-bottom: 20px
+        }
+
+        .hero-badge .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--green);
+            animation: pulse 2s infinite
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: .4
+            }
+        }
+
+        .hero h1 {
+            font-size: 2.4rem;
+            letter-spacing: -.03em;
+            background: linear-gradient(135deg, var(--text), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 12px
+        }
+
+        .hero p {
+            color: var(--text2);
+            font-size: 1.05rem;
+            max-width: 640px
+        }
+
+        .hero-stats {
+            display: flex;
+            gap: 24px;
+            margin-top: 28px;
+            flex-wrap: wrap
+        }
+
+        .hero-stat {
+            padding: 16px 24px;
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            min-width: 140px
+        }
+
+        .hero-stat .value {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: var(--accent2)
+        }
+
+        .hero-stat .label {
+            font-size: .7rem;
+            color: var(--text3);
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            margin-top: 2px
+        }
+
+        /* Section */
+        .section {
+            margin-bottom: 56px;
+            scroll-margin-top: 24px
+        }
+
+        .section-label {
+            font-size: .65rem;
+            text-transform: uppercase;
+            letter-spacing: .12em;
+            color: var(--accent);
+            font-weight: 600;
+            margin-bottom: 8px
+        }
+
+        .section h2 {
+            font-size: 1.5rem;
+            letter-spacing: -.02em;
+            margin-bottom: 16px
+        }
+
+        .section p {
+            color: var(--text2);
+            margin-bottom: 12px
+        }
+
+        /* Cards grid */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+            margin: 20px 0
+        }
+
+        /* Entity cards */
+        .entity-card {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            cursor: pointer;
+            transition: var(--transition)
+        }
+
+        .entity-card:hover {
+            border-color: var(--border2);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow)
+        }
+
+        .entity-card.expanded {
+            grid-column: 1/-1
+        }
+
+        .entity-card-header {
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        .entity-card-header h3 {
+            font-size: .95rem;
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .entity-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .9rem;
+            flex-shrink: 0
+        }
+
+        .entity-card-header .arrow {
+            color: var(--text3);
+            transition: transform .25s ease;
+            font-size: .8rem
+        }
+
+        .entity-card.expanded .arrow {
+            transform: rotate(180deg)
+        }
+
+        .entity-card-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height .4s ease
+        }
+
+        .entity-card.expanded .entity-card-body {
+            max-height: 2000px
+        }
+
+        .entity-card-content {
+            padding: 0 20px 20px
+        }
+
+        .entity-desc {
+            font-size: .82rem;
+            color: var(--text2);
+            margin-bottom: 16px;
+            line-height: 1.6
+        }
+
+        /* Property table */
+        .prop-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .78rem
+        }
+
+        .prop-table th {
+            text-align: left;
+            padding: 8px 12px;
+            background: var(--bg3);
+            color: var(--text3);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            font-size: .68rem;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .prop-table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text2)
+        }
+
+        .prop-table tr:hover td {
+            background: var(--accent-glow);
+            color: var(--text)
+        }
+
+        .prop-type {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: .68rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 500
+        }
+
+        .type-text {
+            background: rgba(59, 130, 246, .12);
+            color: var(--accent2)
+        }
+
+        .type-dropdown {
+            background: rgba(139, 92, 246, .12);
+            color: var(--purple2)
+        }
+
+        .type-number {
+            background: rgba(16, 185, 129, .12);
+            color: var(--green2)
+        }
+
+        .type-date {
+            background: rgba(245, 158, 11, .12);
+            color: var(--amber2)
+        }
+
+        .type-bool {
+            background: rgba(6, 182, 212, .12);
+            color: var(--cyan2)
+        }
+
+        .type-calc {
+            background: rgba(239, 68, 68, .12);
+            color: var(--red2)
+        }
+
+        .type-multi {
+            background: rgba(168, 85, 247, .12);
+            color: #c084fc
+        }
+
+        .type-file {
+            background: rgba(236, 72, 153, .12);
+            color: #f472b6
+        }
+
+        .type-textarea {
+            background: rgba(99, 102, 241, .12);
+            color: #818cf8
+        }
+
+        /* Pipeline */
+        .pipeline-container {
+            margin: 20px 0
+        }
+
+        .pipeline-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px
+        }
+
+        .pipeline-header h3 {
+            font-size: 1rem
+        }
+
+        .pipeline-toggle {
+            display: flex;
+            gap: 4px;
+            background: var(--bg3);
+            border-radius: var(--radius-sm);
+            padding: 3px
+        }
+
+        .pipeline-btn {
+            padding: 6px 14px;
+            border-radius: 4px;
+            border: none;
+            background: transparent;
+            color: var(--text3);
+            font-size: .75rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: 'Inter', sans-serif
+        }
+
+        .pipeline-btn.active {
+            background: var(--accent);
+            color: #fff
+        }
+
+        .pipeline-stages {
+            display: flex;
+            gap: 0;
+            overflow-x: auto;
+            padding: 4px 0
+        }
+
+        .pipeline-stage {
+            flex: 1;
+            min-width: 100px;
+            padding: 14px 12px;
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            position: relative;
+            text-align: center;
+            transition: var(--transition);
+            cursor: pointer
+        }
+
+        .pipeline-stage:first-child {
+            border-radius: var(--radius-sm) 0 0 var(--radius-sm)
+        }
+
+        .pipeline-stage:last-child {
+            border-radius: 0 var(--radius-sm) var(--radius-sm) 0
+        }
+
+        .pipeline-stage:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            right: -1px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 0;
+            height: 0;
+            border-top: 10px solid transparent;
+            border-bottom: 10px solid transparent;
+            border-left: 10px solid var(--border);
+            z-index: 1
+        }
+
+        .pipeline-stage:hover {
+            background: var(--accent-glow);
+            border-color: var(--accent)
+        }
+
+        .pipeline-stage .stage-name {
+            font-size: .72rem;
+            font-weight: 600;
+            color: var(--text)
+        }
+
+        .pipeline-stage .stage-num {
+            font-size: .6rem;
+            color: var(--text3);
+            margin-top: 2px
+        }
+
+        .pipeline-stage.won {
+            border-color: var(--green);
+            background: rgba(16, 185, 129, .08)
+        }
+
+        .pipeline-stage.won .stage-name {
+            color: var(--green2)
+        }
+
+        .pipeline-stage.lost {
+            border-color: var(--red);
+            background: rgba(239, 68, 68, .08)
+        }
+
+        .pipeline-stage.lost .stage-name {
+            color: var(--red2)
+        }
+
+        /* Association Map */
+        .assoc-map {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin: 20px 0;
+            overflow-x: auto
+        }
+
+        .assoc-map svg {
+            width: 100%;
+            height: auto;
+            max-width: 700px;
+            margin: 0 auto;
+            display: block
+        }
+
+        .assoc-node {
+            cursor: pointer;
+            transition: var(--transition)
+        }
+
+        .assoc-node:hover rect,
+        .assoc-node:hover circle {
+            filter: brightness(1.3)
+        }
+
+        .assoc-node text {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 11px;
+            font-weight: 600
+        }
+
+        .assoc-line {
+            stroke: var(--border2);
+            stroke-width: 1.5;
+            fill: none
+        }
+
+        .assoc-label-text {
+            font-family: 'Inter', sans-serif;
+            font-size: 8px;
+            fill: var(--text3)
+        }
+
+        /* Assoc detail panel */
+        .assoc-detail {
+            background: var(--bg3);
+            border: 1px solid var(--border2);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            margin-top: 16px;
+            display: none;
+            animation: fadeIn .3s ease
+        }
+
+        .assoc-detail.visible {
+            display: block
+        }
+
+        .assoc-detail h4 {
+            font-size: .9rem;
+            margin-bottom: 10px;
+            color: var(--accent2)
+        }
+
+        .assoc-label-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px
+        }
+
+        .assoc-label-chip {
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: .72rem;
+            font-weight: 500;
+            background: var(--accent-glow);
+            color: var(--accent2);
+            border: 1px solid rgba(59, 130, 246, .2)
+        }
+
+        /* Forms */
+        .form-card {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            transition: var(--transition);
+            cursor: pointer
+        }
+
+        .form-card:hover {
+            border-color: var(--border2);
+            transform: translateY(-2px)
+        }
+
+        .form-card-top {
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px
+        }
+
+        .form-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            background: var(--accent-glow);
+            color: var(--accent2);
+            font-size: .72rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Space Grotesk', sans-serif;
+            flex-shrink: 0
+        }
+
+        .form-card-top h3 {
+            font-size: .88rem;
+            flex: 1
+        }
+
+        .form-card-top .form-toggle {
+            color: var(--text3);
+            transition: transform .25s;
+            font-size: .75rem
+        }
+
+        .form-card.expanded .form-toggle {
+            transform: rotate(180deg)
+        }
+
+        .form-card-detail {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height .4s ease
+        }
+
+        .form-card.expanded .form-card-detail {
+            max-height: 1200px
+        }
+
+        .form-card-inner {
+            padding: 0 20px 20px
+        }
+
+        .form-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px
+        }
+
+        .form-meta-chip {
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: .68rem;
+            font-weight: 500
+        }
+
+        .chip-object {
+            background: rgba(139, 92, 246, .12);
+            color: var(--purple2)
+        }
+
+        .chip-action {
+            background: rgba(16, 185, 129, .12);
+            color: var(--green2)
+        }
+
+        .form-fields {
+            margin-top: 12px
+        }
+
+        .form-fields h4 {
+            font-size: .78rem;
+            color: var(--text3);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: .06em
+        }
+
+        .field-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px
+        }
+
+        .field-chip {
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: .72rem;
+            background: var(--bg3);
+            color: var(--text2);
+            border: 1px solid var(--border)
+        }
+
+        .field-chip.hidden-field {
+            border-style: dashed;
+            color: var(--text3);
+            font-style: italic
+        }
+
+        /* Workflows */
+        .wf-card {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 16px;
+            cursor: pointer;
+            transition: var(--transition)
+        }
+
+        .wf-card:hover {
+            border-color: var(--border2)
+        }
+
+        .wf-card h3 {
+            font-size: .95rem;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .wf-card .trigger {
+            font-size: .78rem;
+            color: var(--amber);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        .wf-steps {
+            display: none
+        }
+
+        .wf-card.expanded .wf-steps {
+            display: block
+        }
+
+        .wf-step {
+            display: flex;
+            gap: 12px;
+            padding: 10px 0;
+            position: relative
+        }
+
+        .wf-step:not(:last-child)::before {
+            content: '';
+            position: absolute;
+            left: 13px;
+            top: 34px;
+            bottom: -2px;
+            width: 2px;
+            background: var(--border)
+        }
+
+        .wf-step-dot {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: var(--bg3);
+            border: 2px solid var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: .65rem;
+            color: var(--accent2)
+        }
+
+        .wf-step-dot.branch {
+            border-color: var(--amber);
+            color: var(--amber)
+        }
+
+        .wf-step-dot.end {
+            border-color: var(--green);
+            color: var(--green)
+        }
+
+        .wf-step-dot.alert {
+            border-color: var(--red);
+            color: var(--red)
+        }
+
+        .wf-step-text {
+            font-size: .8rem;
+            color: var(--text2);
+            padding-top: 3px
+        }
+
+        .wf-step-text strong {
+            color: var(--text);
+            font-weight: 600
+        }
+
+        /* Reporting table */
+        .report-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 20px 0
+        }
+
+        .report-item {
+            padding: 14px 16px;
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            transition: var(--transition);
+            cursor: default
+        }
+
+        .report-item:hover {
+            border-color: var(--accent);
+            background: var(--accent-glow)
+        }
+
+        .report-item h4 {
+            font-size: .82rem;
+            margin-bottom: 4px
+        }
+
+        .report-item p {
+            font-size: .72rem;
+            color: var(--text3)
+        }
+
+        /* Principles */
+        .principle {
+            display: flex;
+            gap: 14px;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .principle:last-child {
+            border: none
+        }
+
+        .principle-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            background: var(--accent);
+            color: #fff;
+            font-size: .72rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Space Grotesk', sans-serif;
+            flex-shrink: 0
+        }
+
+        .principle-text {
+            flex: 1
+        }
+
+        .principle-text h4 {
+            font-size: .88rem;
+            margin-bottom: 4px
+        }
+
+        .principle-text p {
+            font-size: .8rem;
+            color: var(--text2)
+        }
+
+        /* Search */
+        .search-bar {
+            position: relative;
+            margin-bottom: 20px
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 12px 16px 12px 42px;
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text);
+            font-size: .85rem;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            transition: var(--transition)
+        }
+
+        .search-bar input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow)
+        }
+
+        .search-bar input::placeholder {
+            color: var(--text3)
+        }
+
+        .search-bar .search-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text3);
+            font-size: .9rem
+        }
+
+        .search-results-count {
+            font-size: .72rem;
+            color: var(--text3);
+            margin-bottom: 12px
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 2px;
+            margin-bottom: 20px;
+            background: var(--bg3);
+            border-radius: var(--radius-sm);
+            padding: 3px;
+            width: fit-content
+        }
+
+        .tab {
+            padding: 8px 18px;
+            border-radius: 5px;
+            border: none;
+            background: transparent;
+            color: var(--text3);
+            font-size: .78rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: 'Inter', sans-serif
+        }
+
+        .tab.active {
+            background: var(--accent);
+            color: #fff
+        }
+
+        .tab:hover:not(.active) {
+            color: var(--text)
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn .4s ease both
+        }
+
+        /* Responsive */
+        @media(max-width:900px) {
+            .sidebar {
+                transform: translateX(-100%)
+            }
+
+            .sidebar.open {
+                transform: translateX(0)
+            }
+
+            .sidebar-overlay.open {
+                display: block
+            }
+
+            .menu-toggle {
+                display: flex
+            }
+
+            .main {
+                margin-left: 0;
+                padding: 24px 20px 80px
+            }
+
+            .hero h1 {
+                font-size: 1.7rem
+            }
+
+            .hero-stats {
+                gap: 12px
+            }
+
+            .hero-stat {
+                min-width: 110px;
+                padding: 12px 16px
+            }
+
+            .card-grid {
+                grid-template-columns: 1fr
+            }
+
+            .report-grid {
+                grid-template-columns: 1fr
+            }
+
+            .pipeline-stages {
+                flex-wrap: wrap
+            }
+
+            .pipeline-stage {
+                min-width: 80px
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <div class="app">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>⚡ HubSpot Architecture</h2>
+                <p>B2B Electronics Wholesaler</p>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section-label">Overview</div>
+                <a class="nav-item active" data-section="hero" onclick="scrollTo('hero')">Dashboard</a>
+                <div class="nav-section-label">Architecture</div>
+                <a class="nav-item" data-section="entities" onclick="scrollTo('entities')">Objects & Entities</a>
+                <a class="nav-item" data-section="pipelines" onclick="scrollTo('pipelines')">Deal Pipelines</a>
+                <a class="nav-item" data-section="custom" onclick="scrollTo('custom')">Custom Objects</a>
+                <a class="nav-item" data-section="associations" onclick="scrollTo('associations')">Association Map</a>
+                <div class="nav-section-label">Capture</div>
+                <a class="nav-item" data-section="forms" onclick="scrollTo('forms')">Forms Strategy</a>
+                <div class="nav-section-label">Automation</div>
+                <a class="nav-item" data-section="workflows" onclick="scrollTo('workflows')">Workflows</a>
+                <div class="nav-section-label">Analytics</div>
+                <a class="nav-item" data-section="reporting" onclick="scrollTo('reporting')">Reporting</a>
+                <div class="nav-section-label">Governance</div>
+                <a class="nav-item" data-section="principles" onclick="scrollTo('principles')">Architecture
+                    Principles</a>
+            </nav>
+        </aside>
+
+        <main class="main" id="main">
+
+            <!-- HERO -->
+            <div class="hero section" id="hero">
+                <div class="hero-badge"><span class="dot"></span> Architecture Blueprint v1.0</div>
+                <h1>B2B Electronics Wholesale<br>CRM Architecture</h1>
+                <p>A complete HubSpot blueprint covering object design, custom entities, property strategy, association
+                    mapping, forms, automation, and reporting — tailored to wholesale realities.</p>
+                <div class="hero-stats">
+                    <div class="hero-stat">
+                        <div class="value">4</div>
+                        <div class="label">Standard Objects</div>
+                    </div>
+                    <div class="hero-stat">
+                        <div class="value">4</div>
+                        <div class="label">Custom Objects</div>
+                    </div>
+                    <div class="hero-stat">
+                        <div class="value">6</div>
+                        <div class="label">Form Types</div>
+                    </div>
+                    <div class="hero-stat">
+                        <div class="value">8</div>
+                        <div class="label">Workflows</div>
+                    </div>
+                    <div class="hero-stat">
+                        <div class="value">12</div>
+                        <div class="label">Report Types</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ENTITIES -->
+            <div class="section" id="entities">
+                <div class="section-label">Part 1 — Objects</div>
+                <h2>Standard Objects & Their Roles</h2>
+                <p>Each object serves a specific function in the wholesale data model. Click any card to explore its
+                    properties.</p>
+
+                <div class="search-bar">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="propSearch" placeholder="Search properties across all objects…"
+                        oninput="filterProperties(this.value)">
+                </div>
+                <div id="searchCount" class="search-results-count" style="display:none"></div>
+
+                <div class="card-grid" id="entityGrid"></div>
+            </div>
+
+            <!-- PIPELINES -->
+            <div class="section" id="pipelines">
+                <div class="section-label">Part 1 — Pipelines</div>
+                <h2>Deal Pipelines</h2>
+                <p>Two pipelines handle different sales motions: standard quote-to-order cycles and formal RFQ/bid
+                    processes.</p>
+
+                <div class="pipeline-container">
+                    <div class="pipeline-header">
+                        <h3>Pipeline View</h3>
+                        <div class="pipeline-toggle">
+                            <button class="pipeline-btn active" onclick="showPipeline('sales',this)">Sales
+                                Pipeline</button>
+                            <button class="pipeline-btn" onclick="showPipeline('rfq',this)">RFQ Pipeline</button>
+                        </div>
+                    </div>
+                    <div class="pipeline-stages" id="pipelineView"></div>
+                </div>
+            </div>
+
+            <!-- CUSTOM OBJECTS -->
+            <div class="section" id="custom">
+                <div class="section-label">Part 1 — Custom Objects</div>
+                <h2>Custom Objects</h2>
+                <p>Data concepts that don't fit standard objects. These require HubSpot Enterprise. Click to explore.
+                </p>
+                <div class="card-grid" id="customGrid"></div>
+            </div>
+
+            <!-- ASSOCIATIONS -->
+            <div class="section" id="associations">
+                <div class="section-label">Part 2 — Associations</div>
+                <h2>Entity Relationship Map</h2>
+                <p>Associations wire everything into a connected system. Click any node to see its association labels.
+                </p>
+
+                <div class="assoc-map">
+                    <svg viewBox="0 0 700 420" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Lines -->
+                        <line x1="350" y1="40" x2="350" y2="130" class="assoc-line" />
+                        <line x1="350" y1="170" x2="170" y2="250" class="assoc-line" />
+                        <line x1="350" y1="170" x2="530" y2="250" class="assoc-line" />
+                        <line x1="170" y1="290" x2="170" y2="370" class="assoc-line" />
+                        <line x1="530" y1="290" x2="530" y2="370" class="assoc-line" />
+                        <line x1="530" y1="290" x2="400" y2="370" class="assoc-line" />
+                        <line x1="170" y1="250" x2="530" y2="250" class="assoc-line" stroke-dasharray="6,4" />
+                        <line x1="170" y1="370" x2="170" y2="400" class="assoc-line" stroke-dasharray="4,4" />
+                        <!-- Labels on lines -->
+                        <text x="360" y="90" class="assoc-label-text">supplies</text>
+                        <text x="235" y="200" class="assoc-label-text">purchased by</text>
+                        <text x="440" y="200" class="assoc-label-text">included in</text>
+                        <text x="180" y="335" class="assoc-label-text">works at</text>
+                        <text x="540" y="335" class="assoc-label-text">generates</text>
+                        <text x="330" y="240" class="assoc-label-text">associated</text>
+                        <text x="100" y="410" class="assoc-label-text">met at</text>
+
+                        <!-- Nodes -->
+                        <g class="assoc-node" onclick="showAssoc('vendor')">
+                            <rect x="290" y="10" width="120" height="40" rx="8" fill="#1a2236" stroke="#8b5cf6"
+                                stroke-width="1.5" /><text x="350" y="35" fill="#a78bfa"
+                                text-anchor="middle">VENDOR</text>
+                        </g>
+                        <g class="assoc-node" onclick="showAssoc('productline')">
+                            <rect x="290" y="130" width="120" height="40" rx="8" fill="#1a2236" stroke="#06b6d4"
+                                stroke-width="1.5" /><text x="350" y="155" fill="#22d3ee" text-anchor="middle">PRODUCT
+                                LINE</text>
+                        </g>
+                        <g class="assoc-node" onclick="showAssoc('company')">
+                            <rect x="110" y="250" width="120" height="40" rx="8" fill="#1a2236" stroke="#3b82f6"
+                                stroke-width="1.5" /><text x="170" y="275" fill="#60a5fa"
+                                text-anchor="middle">COMPANY</text>
+                        </g>
+                        <g class="assoc-node" onclick="showAssoc('deal')">
+                            <rect x="470" y="250" width="120" height="40" rx="8" fill="#1a2236" stroke="#10b981"
+                                stroke-width="1.5" /><text x="530" y="275" fill="#34d399"
+                                text-anchor="middle">DEAL</text>
+                        </g>
+                        <g class="assoc-node" onclick="showAssoc('contact')">
+                            <rect x="110" y="360" width="120" height="40" rx="8" fill="#1a2236" stroke="#f59e0b"
+                                stroke-width="1.5" /><text x="170" y="385" fill="#fbbf24"
+                                text-anchor="middle">CONTACT</text>
+                        </g>
+                        <g class="assoc-node" onclick="showAssoc('ticket')">
+                            <rect x="470" y="360" width="120" height="40" rx="8" fill="#1a2236" stroke="#ef4444"
+                                stroke-width="1.5" /><text x="530" y="385" fill="#f87171"
+                                text-anchor="middle">TICKET</text>
+                        </g>
+                        <g class="assoc-node" onclick="showAssoc('tradeshow')">
+                            <rect x="70" y="415" width="120" height="32" rx="6" fill="#1a2236" stroke="#64748b"
+                                stroke-width="1" stroke-dasharray="4,3" /><text x="130" y="435" fill="#94a3b8"
+                                text-anchor="middle" font-size="10">TRADE SHOW</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="assoc-detail" id="assocDetail"></div>
+            </div>
+
+            <!-- FORMS -->
+            <div class="section" id="forms">
+                <div class="section-label">Part 3 — Forms Strategy</div>
+                <h2>Form Designs</h2>
+                <p>Six purpose-built forms, each mapping to specific CRM objects with structured fields, hidden
+                    operational values, and conditional post-submit behavior. Click to explore.</p>
+                <div id="formsList"></div>
+            </div>
+
+            <!-- WORKFLOWS -->
+            <div class="section" id="workflows">
+                <div class="section-label">Part 4 — Automation</div>
+                <h2>Workflow Architecture</h2>
+                <p>Eight workflows covering lead routing, follow-up, reorder alerts, lifecycle progression, and more.
+                    Click to see steps.</p>
+                <div id="workflowsList"></div>
+            </div>
+
+            <!-- REPORTING -->
+            <div class="section" id="reporting">
+                <div class="section-label">Part 5 — Reporting</div>
+                <h2>Reports & Dashboards</h2>
+                <p>Twelve reports made reliable by the structured architecture above.</p>
+                <div class="report-grid" id="reportGrid"></div>
+            </div>
+
+            <!-- PRINCIPLES -->
+            <div class="section" id="principles">
+                <div class="section-label">Part 6 — Governance</div>
+                <h2>Architecture Principles</h2>
+                <div id="principlesList"></div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // ===== DATA =====
+        const entities = [
+            {
+                id: 'contacts', name: 'Contacts', icon: '👤', color: 'var(--amber)', desc: 'In B2B wholesale, a single account may have 5–10 relevant contacts: procurement, warehouse, finance, technical, and executive. Each is a Contact record.',
+                props: [
+                    { n: 'Job Title', t: 'Text', p: 'Role identification' },
+                    { n: 'Buyer Role', t: 'Dropdown', p: 'Decision Maker, Influencer, Gatekeeper, End User, AP/Finance' },
+                    { n: 'Persona', t: 'Dropdown', p: 'Procurement Pro, Technical Buyer, Reseller Owner, IT Manager' },
+                    { n: 'Preferred Contact Method', t: 'Dropdown', p: 'Email, Phone, Text' },
+                    { n: 'Product Category Interest', t: 'Multi-checkbox', p: 'Cables, Networking, Power, Audio/Video, Components, Tools' },
+                    { n: 'Territory', t: 'Dropdown', p: 'Northeast, Southeast, Midwest, Southwest, West, National' },
+                    { n: 'Lead Score', t: 'Number', p: 'Calculated qualification score' },
+                    { n: 'Original Source Detail', t: 'Text', p: 'Attribution granularity — e.g. "CEDIA Expo 2026 booth scan"' }
+                ]
+            },
+            {
+                id: 'companies', name: 'Companies', icon: '🏢', color: 'var(--accent)', desc: 'Companies represent business entities: retailers, resellers, contractors, integrators, government, or institutions that buy from you.',
+                props: [
+                    { n: 'Company Type', t: 'Dropdown', p: 'Reseller, Integrator, Contractor, Retailer, Institution, Government, OEM, Distributor' },
+                    { n: 'Account Tier', t: 'Dropdown', p: 'Platinum, Gold, Silver, Bronze, Prospect' },
+                    { n: 'Credit Status', t: 'Dropdown', p: 'Approved, Pending Review, On Hold, COD Only' },
+                    { n: 'Net Terms', t: 'Dropdown', p: 'Net 15, Net 30, Net 45, Net 60, COD, Prepay' },
+                    { n: 'Primary Product Categories', t: 'Multi-checkbox', p: 'Mirrors contact list — catalog targeting' },
+                    { n: 'Annual Purchase Volume', t: 'Number', p: 'USD — tier assignment, sales prioritization' },
+                    { n: 'Warehouse / Ship-To Region', t: 'Dropdown', p: 'Logistics & territory routing' },
+                    { n: 'Assigned Sales Rep', t: 'Owner', p: 'HubSpot ownership field' },
+                    { n: 'Last Order Date', t: 'Date', p: 'Reorder monitoring trigger' },
+                    { n: 'Preferred Shipping Method', t: 'Dropdown', p: 'Ground, 2-Day, Overnight, Freight/LTL, Will Call' }
+                ]
+            },
+            {
+                id: 'deals', name: 'Deals', icon: '💰', color: 'var(--green)', desc: 'Each deal represents a discrete sales opportunity or quote-to-order cycle with full pipeline tracking.',
+                props: [
+                    { n: 'Deal Name', t: 'Text', p: 'Convention: "Company — Category — Month"' },
+                    { n: 'Pipeline', t: 'Dropdown', p: 'Sales Pipeline or RFQ Pipeline' },
+                    { n: 'Stage', t: 'Dropdown', p: 'Per pipeline — see Pipeline section' },
+                    { n: 'Amount', t: 'Number', p: 'Currency — revenue forecasting' },
+                    { n: 'Product Category', t: 'Dropdown', p: 'Product mix analysis' },
+                    { n: 'Order Type', t: 'Dropdown', p: 'New Customer, Reorder, Upsell, Cross-Sell, RFQ Response' },
+                    { n: 'Quote Number', t: 'Text', p: 'ERP/system linkage' },
+                    { n: 'Expected Ship Date', t: 'Date', p: 'Ops coordination' },
+                    { n: 'Margin Estimate (%)', t: 'Number', p: 'Profitability tracking' },
+                    { n: 'Competitor Mentioned', t: 'Dropdown', p: 'None, Anixter, Arrow, Graybar, Ingram Micro, Other' }
+                ]
+            },
+            {
+                id: 'tickets', name: 'Tickets', icon: '🎫', color: 'var(--red)', desc: 'Post-sale support & issues: shipping problems, defective products, RMAs, pricing disputes, and technical support.',
+                props: [
+                    { n: 'Ticket Category', t: 'Dropdown', p: 'Shipping Issue, Defective, Wrong Item, Backorder, Pricing, RMA, Tech Support, Billing' },
+                    { n: 'Product SKU', t: 'Text', p: 'Vendor escalation reference' },
+                    { n: 'Order/Invoice Number', t: 'Text', p: 'Traceability back to the deal' },
+                    { n: 'Priority', t: 'Dropdown', p: 'Low, Medium, High, Urgent — SLA management' },
+                    { n: 'Resolution Type', t: 'Dropdown', p: 'Replacement, Credit, Return, Info Provided, Escalated to Vendor' }
+                ]
+            }
+        ];
+
+        const customObjects = [
+            {
+                id: 'productline', name: 'Product Lines / SKU Groups', icon: '📦', color: 'var(--cyan)', desc: 'Track which product lines are stocked, on promotion, or being phased out — independent of any single deal.',
+                props: [
+                    { n: 'Product Line Name', t: 'Text', p: 'Primary display field' },
+                    { n: 'Manufacturer / Brand', t: 'Dropdown', p: 'Upstream supplier' },
+                    { n: 'Category', t: 'Dropdown', p: 'Product classification' },
+                    { n: 'Status', t: 'Dropdown', p: 'Active, Discontinued, Clearance, Seasonal' },
+                    { n: 'MAP Price', t: 'Number', p: 'Minimum Advertised Price' },
+                    { n: 'Wholesale Cost', t: 'Number', p: 'Internal cost' },
+                    { n: 'Current Promo', t: 'Boolean', p: 'Is there an active promotion?' },
+                    { n: 'Lead Time (days)', t: 'Number', p: 'Supply chain planning' }
+                ]
+            },
+            {
+                id: 'vendor', name: 'Vendor / Manufacturer', icon: '🏭', color: 'var(--purple)', desc: 'Upstream suppliers are NOT customer Companies. Tracking vendor relationships and rebate programs separately prevents data pollution.',
+                props: [
+                    { n: 'Vendor Name', t: 'Text', p: 'Primary display field' },
+                    { n: 'Authorized Distributor?', t: 'Boolean', p: 'Authorization status' },
+                    { n: 'Rebate Program Active', t: 'Boolean', p: 'Financial incentive tracking' },
+                    { n: 'Rebate Tier', t: 'Dropdown', p: 'Rebate level' },
+                    { n: 'Primary Rep Name', t: 'Text', p: 'Vendor contact' },
+                    { n: 'Primary Rep Email', t: 'Text', p: 'Vendor contact email' },
+                    { n: 'Contract Renewal Date', t: 'Date', p: 'Renewal monitoring' },
+                    { n: 'Product Categories Supplied', t: 'Multi-checkbox', p: 'What they provide' }
+                ]
+            },
+            {
+                id: 'quotes', name: 'Quotes / Formal Pricing', icon: '📋', color: 'var(--amber)', desc: 'CRM-visible quote history: versions, expiry, status, and discount tracking tied to the deal and account.',
+                props: [
+                    { n: 'Quote Number', t: 'Text', p: 'Primary identifier' },
+                    { n: 'Version', t: 'Number', p: 'Revision tracking' },
+                    { n: 'Total Amount', t: 'Number', p: 'Currency total' },
+                    { n: 'Expiration Date', t: 'Date', p: 'Quote validity' },
+                    { n: 'Status', t: 'Dropdown', p: 'Draft, Sent, Accepted, Expired, Revised' },
+                    { n: 'Discount Applied (%)', t: 'Number', p: 'Margin impact' },
+                    { n: 'Approved By', t: 'Text', p: 'Internal governance' }
+                ]
+            },
+            {
+                id: 'tradeshow', name: 'Trade Shows & Events', icon: '🎪', color: 'var(--green)', desc: 'B2B electronics relies on trade shows (CEDIA, InfoComm, CES). Track events, leads captured, and resulting pipeline for ROI.',
+                props: [
+                    { n: 'Event Name', t: 'Text', p: 'Primary identifier' },
+                    { n: 'Event Date', t: 'Date', p: 'When it happened' },
+                    { n: 'Location', t: 'Text', p: 'Where' },
+                    { n: 'Type', t: 'Dropdown', p: 'Trade Show, Buying Group, Vendor Summit, Webinar' },
+                    { n: 'Leads Captured', t: 'Number', p: 'Volume metric' },
+                    { n: 'Cost', t: 'Number', p: 'Investment tracking' },
+                    { n: 'Pipeline Generated', t: 'Number', p: 'ROI calculation' }
+                ]
+            }
+        ];
+
+        const salesPipeline = [
+            { n: 'Inquiry Received', s: 1 }, { n: 'Needs Assessment', s: 2 }, { n: 'Quote Sent', s: 3 }, { n: 'Quote Negotiation', s: 4 }, { n: 'PO Received', s: 5 }, { n: 'Order Processing', s: 6 }, { n: 'Shipped / Fulfilled', s: 7 }, { n: 'Closed Won', s: 8, c: 'won' }, { n: 'Closed Lost', s: 9, c: 'lost' }
+        ];
+        const rfqPipeline = [
+            { n: 'RFQ Received', s: 1 }, { n: 'Spec Review', s: 2 }, { n: 'Vendor Sourcing', s: 3 }, { n: 'Bid Submitted', s: 4 }, { n: 'Evaluation Period', s: 5 }, { n: 'Awarded', s: 6, c: 'won' }, { n: 'Not Awarded', s: 7, c: 'lost' }
+        ];
+
+        const assocData = {
+            vendor: { title: 'Vendor Associations', labels: ['Manufacturer → Product Line', 'Escalation Target → Ticket', 'Vendor involvement → Deal'] },
+            productline: { title: 'Product Line Associations', labels: ['Active Buyer → Company', 'Past Buyer → Company', 'Prospect → Company', 'Included in → Deal', 'Technical expert → Contact'] },
+            company: { title: 'Company → Contact Labels', labels: ['Procurement Lead', 'AP Contact', 'Technical Contact', 'Executive Sponsor', 'Warehouse Receiver'] },
+            deal: { title: 'Deal Association Labels', labels: ['Decision Maker → Contact', 'Influencer → Contact', 'Requester → Contact', 'Primary Account → Company', 'Ship-To Account → Company', 'Bill-To Account → Company', 'Originating Order → Ticket'] },
+            contact: { title: 'Contact Association Labels', labels: ['Attendee → Trade Show', 'Booth Visitor → Trade Show', 'Speaker → Trade Show', 'Works at → Company', 'Role in → Deal'] },
+            ticket: { title: 'Ticket Associations', labels: ['Originating Order → Deal', 'Escalation Target → Vendor', 'Reported by → Contact', 'Belongs to → Company'] },
+            tradeshow: { title: 'Trade Show Associations', labels: ['Attendee → Contact', 'Sourced → Deal', 'Attended by → Company'] }
+        };
+
+        const forms = [
+            {
+                num: 1, name: 'New Account Application', purpose: 'Net-new prospects requesting a wholesale account.', objects: ['Contact', 'Company'], action: 'Create + auto-associate via domain',
+                fields: ['First Name', 'Last Name', 'Email', 'Phone', 'Company Name', 'Website/Domain', 'Company Type', 'Est. Annual Volume', 'Product Categories', 'How Did You Hear?', 'Resale Cert (file)'],
+                hidden: ['Lead Source = "Account Application"', 'Lifecycle Stage = "Lead"'], post: 'Redirect to thank-you → trigger workflow for sales review'
+            },
+            {
+                num: 2, name: 'Quote Request / RFQ', purpose: 'Existing or new contacts requesting pricing on specific products.', objects: ['Contact', 'Company', 'Deal'], action: 'Identity resolution + deal creation',
+                fields: ['Email', 'Company Name', 'Product Category', 'Quantity Needed', 'Requested Delivery Date', 'Additional Details'],
+                hidden: ['Deal Pipeline = "Sales"', 'Deal Stage = "Inquiry Received"'], post: 'Conditional — if Company Type empty → redirect to account app; else confirmation'
+            },
+            {
+                num: 3, name: 'Support / RMA Request', purpose: 'Customer submitting a support ticket for issues.', objects: ['Contact', 'Ticket'], action: 'Auto-create ticket + notify support',
+                fields: ['Email', 'Order/Invoice Number', 'Ticket Category', 'Priority', 'Product SKU', 'Description', 'Photo (file)'],
+                hidden: ['Ticket Source = "Web Form"'], post: 'Auto-create ticket, notify support team'
+            },
+            {
+                num: 4, name: 'Trade Show Lead Capture', purpose: 'Fast lead capture at events — minimal fields for speed.', objects: ['Contact', 'Company'], action: 'Create contact + company',
+                fields: ['Email', 'First Name', 'Last Name', 'Company Name', 'Product Category Interest'],
+                hidden: ['Original Source = "Trade Show"', 'Source Detail = "[Event Name]"'], post: 'Enroll in post-show nurture workflow'
+            },
+            {
+                num: 5, name: 'Newsletter / Product Updates', purpose: 'Low-friction opt-in for catalog updates and promotions.', objects: ['Contact', 'Company'], action: 'Create or update contact',
+                fields: ['Email', 'Product Categories (multi)', 'Company Type (optional)'],
+                hidden: ['Lead Source = "Newsletter Signup"'], post: 'Subscribe to email list'
+            },
+            {
+                num: 6, name: 'Credit Application', purpose: 'Customers applying for net payment terms.', objects: ['Contact', 'Company'], action: 'Update company financial fields',
+                fields: ['Email', 'Legal Name', 'EIN / Tax ID', 'Years in Business', 'Requested Credit Limit', 'Bank Reference', 'Trade References'],
+                hidden: ['Credit Status = "Pending Review"'], post: 'Trigger credit review workflow → finance task'
+            }
+        ];
+
+        const workflows = [
+            {
+                name: 'New Lead Routing', trigger: 'Contact created with Lifecycle = Lead', icon: '🔀', steps: [
+                    { t: 'Branch by Territory property', dot: 'branch' },
+                    { t: 'Assign Contact Owner + Company Owner to territory rep', dot: '' },
+                    { t: 'Create task: "Review new lead — [Name] at [Company]"', dot: '' },
+                    { t: 'Send internal notification email', dot: '' },
+                    { t: 'If source = "Account Application" → also create Deal at Needs Assessment', dot: 'branch' }
+                ]
+            },
+            {
+                name: 'Quote Follow-Up Sequence', trigger: 'Deal Stage → "Quote Sent"', icon: '📧', steps: [
+                    { t: 'Wait 3 days → send follow-up to Decision Maker contacts', dot: '' },
+                    { t: 'Wait 4 more days → if still "Quote Sent" → create task for rep', dot: 'branch' },
+                    { t: 'Wait 7 more days → send second follow-up email', dot: '' },
+                    { t: 'If Deal Stage changes at any point → exit workflow', dot: 'end' }
+                ]
+            },
+            {
+                name: 'Reorder Alert', trigger: 'Last Order Date > 90 days ago AND Tier ≥ Silver', icon: '🔔', steps: [
+                    { t: 'Send internal email to Account Owner: "[Company] hasn\'t ordered in 90+ days"', dot: 'alert' },
+                    { t: 'Create task: "Reorder outreach — [Company]"', dot: '' },
+                    { t: 'If 120 days pass with no new deal → set "At Risk of Churn = Yes"', dot: 'branch' },
+                    { t: 'Notify sales manager', dot: 'alert' }
+                ]
+            },
+            {
+                name: 'Post-Trade-Show Nurture', trigger: 'Source Detail contains event name + created last 14 days', icon: '🎪', steps: [
+                    { t: 'Day 1: "Great meeting you at [Event]" + catalog link', dot: '' },
+                    { t: 'Day 4: Product spotlight based on Category Interest', dot: '' },
+                    { t: 'Day 10: Case study / testimonial email', dot: '' },
+                    { t: 'Day 14: Create task: "Call [Contact] — trade show follow-up"', dot: '' },
+                    { t: 'If Quote Request form filled at any point → exit + create Deal', dot: 'end' }
+                ]
+            },
+            {
+                name: 'Ticket Escalation', trigger: 'Ticket Priority = Urgent OR Category = Defective Product', icon: '🚨', steps: [
+                    { t: 'Immediately notify support manager', dot: 'alert' },
+                    { t: 'If Defective Product → create task: "Initiate vendor escalation for [SKU]"', dot: 'branch' },
+                    { t: 'If unresolved after 48 hours → re-notify + escalate to ops director', dot: 'alert' }
+                ]
+            },
+            {
+                name: 'Account Tier Auto-Update', trigger: 'Annual Purchase Volume updated', icon: '📊', steps: [
+                    { t: 'If > $500K → set Tier = Platinum', dot: '' },
+                    { t: 'If $250K–$500K → set Tier = Gold', dot: '' },
+                    { t: 'If $100K–$250K → set Tier = Silver', dot: '' },
+                    { t: 'If < $100K → set Tier = Bronze', dot: '' },
+                    { t: 'Notify account owner of tier change', dot: 'end' }
+                ]
+            },
+            {
+                name: 'Lifecycle Stage Progression', trigger: 'Centralized lifecycle engine — various triggers', icon: '📈', steps: [
+                    { t: 'Lead → MQL: Lead Score > 50 OR high-intent form (Quote Request, Account App)', dot: '' },
+                    { t: 'MQL → SQL: Rep sets Lead Status = "Working"', dot: '' },
+                    { t: 'SQL → Opportunity: Deal created and associated', dot: '' },
+                    { t: 'Opportunity → Customer: Any Deal Closed Won', dot: 'end' },
+                    { t: 'Enforce: no backward movement allowed', dot: 'alert' }
+                ]
+            },
+            {
+                name: 'Credit Review Process', trigger: 'Company Credit Status = "Pending Review"', icon: '🏦', steps: [
+                    { t: 'Create task for Finance: "Review credit application for [Company]"', dot: '' },
+                    { t: 'Send confirmation email to AP Contact (association label)', dot: '' },
+                    { t: 'If Approved → send approval email + update Net Terms', dot: 'end' },
+                    { t: 'If On Hold → notify sales rep with reason', dot: 'alert' }
+                ]
+            }
+        ];
+
+        const reports = [
+            { n: 'Pipeline by Territory', d: 'Deal Amount + Territory from Company or Contact' },
+            { n: 'Revenue by Product Category', d: 'Deal Product Category + Amount' },
+            { n: 'Win/Loss by Competitor', d: 'Competitor Mentioned + Deal Stage' },
+            { n: 'Average Deal Cycle Time', d: 'Created → Close by Pipeline Stage' },
+            { n: 'Account Tier Distribution', d: 'Company Tier + Annual Volume' },
+            { n: 'Reorder Health', d: 'Last Order Date + Account Tier' },
+            { n: 'Trade Show ROI', d: 'Event Cost vs Pipeline Generated' },
+            { n: 'Ticket Resolution Time', d: 'Created → Closed by Category' },
+            { n: 'Vendor Defect Rate', d: 'Defective tickets grouped by Vendor' },
+            { n: 'Form Conversion Rates', d: 'Submissions by form, source, lifecycle' },
+            { n: 'Rep Performance', d: 'Deals closed by Owner, Territory, period' },
+            { n: 'Quote-to-Close Rate', d: '"Quote Sent" vs "Closed Won" ratio' }
+        ];
+
+        const principles = [
+            { n: 'Object discipline', d: 'Person data on Contact, account data on Company, opportunity data on Deal, issue data on Ticket, catalog data on Product Line, supplier data on Vendor. Never mix these.' },
+            { n: 'Dropdowns over free text', d: 'For anything you\'ll filter, report, or automate on. Free text is for notes and descriptions only.' },
+            { n: 'Associations are mandatory', d: 'Every deal must associate to a company and at least one contact. Every ticket to a contact and company. Enforce through required fields and workflow checks.' },
+            { n: 'Hidden fields = operational backbone', d: 'Use them for source tracking, pipeline assignment, and lifecycle stage setting so reps and customers never think about CRM plumbing.' },
+            { n: 'Custom objects require Enterprise', d: 'Budget accordingly. On Professional, approximate with well-structured Company records + a "Record Type" property, but it gets messy at scale.' },
+            { n: 'Govern your properties', d: 'Assign an owner for every critical property. Review and prune unused properties quarterly. Document what each dropdown value means.' },
+            { n: 'Progressive enrichment', d: 'Don\'t ask everything on first touch. Email + company on form 1, product interest on form 2, volume + credit on form 3. Let the CRM accumulate context over time.' }
+        ];
+
+        // ===== TYPE CLASSES =====
+        function typeClass(t) {
+            const m = { 'Text': 'type-text', 'Dropdown': 'type-dropdown', 'Number': 'type-number', 'Date': 'type-date', 'Boolean': 'type-bool', 'Multi-checkbox': 'type-multi', 'Owner': 'type-text', 'File': 'type-file', 'Textarea': 'type-textarea' };
+            return m[t] || 'type-text';
+        }
+
+        // ===== RENDER ENTITIES =====
+        function renderEntities(list, targetId) {
+            const grid = document.getElementById(targetId);
+            grid.innerHTML = list.map(e => `
+    <div class="entity-card" id="card-${e.id}" onclick="toggleCard('card-${e.id}')">
+      <div class="entity-card-header">
+        <h3><span class="entity-icon" style="background:${e.color}20;color:${e.color}">${e.icon}</span>${e.name}</h3>
+        <span class="arrow">▼</span>
+      </div>
+      <div class="entity-card-body">
+        <div class="entity-card-content">
+          <div class="entity-desc">${e.desc}</div>
+          <table class="prop-table">
+            <thead><tr><th>Property</th><th>Type</th><th>Purpose</th></tr></thead>
+            <tbody>${e.props.map(p => `<tr class="prop-row" data-search="${(p.n + ' ' + p.p + ' ' + p.t).toLowerCase()}">
+              <td><strong>${p.n}</strong></td>
+              <td><span class="prop-type ${typeClass(p.t)}">${p.t}</span></td>
+              <td>${p.p}</td>
+            </tr>`).join('')}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `).join('');
+        }
+        renderEntities(entities, 'entityGrid');
+        renderEntities(customObjects, 'customGrid');
+
+        // ===== TOGGLE CARD =====
+        function toggleCard(id) {
+            const card = document.getElementById(id);
+            card.classList.toggle('expanded');
+        }
+
+        // ===== SEARCH =====
+        function filterProperties(q) {
+            const query = q.toLowerCase().trim();
+            const countEl = document.getElementById('searchCount');
+            if (!query) { countEl.style.display = 'none'; document.querySelectorAll('.prop-row').forEach(r => r.style.display = ''); document.querySelectorAll('.entity-card').forEach(c => c.classList.remove('expanded')); return }
+            let total = 0;
+            document.querySelectorAll('.entity-card').forEach(card => {
+                let found = 0;
+                card.querySelectorAll('.prop-row').forEach(row => {
+                    const match = row.dataset.search.includes(query);
+                    row.style.display = match ? '' : 'none';
+                    if (match) found++;
+                });
+                if (found > 0) { card.classList.add('expanded'); total += found } else { card.classList.remove('expanded') }
+            });
+            countEl.style.display = 'block';
+            countEl.textContent = `${total} propert${total === 1 ? 'y' : 'ies'} matching "${q}"`;
+        }
+
+        // ===== PIPELINES =====
+        function renderPipeline(stages) {
+            document.getElementById('pipelineView').innerHTML = stages.map(s => `
+    <div class="pipeline-stage ${s.c || ''}" title="Stage ${s.s}">
+      <div class="stage-name">${s.n}</div>
+      <div class="stage-num">Stage ${s.s}</div>
+    </div>
+  `).join('');
+        }
+        function showPipeline(type, btn) {
+            document.querySelectorAll('.pipeline-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderPipeline(type === 'sales' ? salesPipeline : rfqPipeline);
+        }
+        renderPipeline(salesPipeline);
+
+        // ===== ASSOCIATIONS =====
+        function showAssoc(key) {
+            const d = assocData[key];
+            const el = document.getElementById('assocDetail');
+            el.className = 'assoc-detail visible fade-in';
+            el.innerHTML = `<h4>${d.title}</h4><div class="assoc-label-list">${d.labels.map(l => `<span class="assoc-label-chip">${l}</span>`).join('')}</div>`;
+        }
+
+        // ===== FORMS =====
+        document.getElementById('formsList').innerHTML = forms.map(f => `
+  <div class="form-card" id="form-${f.num}" onclick="this.classList.toggle('expanded')" style="margin-bottom:12px">
+    <div class="form-card-top">
+      <span class="form-num">${f.num}</span>
+      <h3>${f.name}</h3>
+      <span class="form-toggle">▼</span>
+    </div>
+    <div class="form-card-detail">
+      <div class="form-card-inner">
+        <p style="font-size:.82rem;color:var(--text2);margin-bottom:12px">${f.purpose}</p>
+        <div class="form-meta">
+          ${f.objects.map(o => `<span class="form-meta-chip chip-object">${o}</span>`).join('')}
+          <span class="form-meta-chip chip-action">${f.action}</span>
+        </div>
+        <div class="form-fields">
+          <h4>Visible Fields</h4>
+          <div class="field-list">${f.fields.map(fi => `<span class="field-chip">${fi}</span>`).join('')}</div>
+        </div>
+        <div class="form-fields" style="margin-top:10px">
+          <h4>Hidden Fields</h4>
+          <div class="field-list">${f.hidden.map(h => `<span class="field-chip hidden-field">${h}</span>`).join('')}</div>
+        </div>
+        <div style="margin-top:12px;font-size:.78rem;color:var(--text3)"><strong style="color:var(--text2)">Post-submit:</strong> ${f.post}</div>
+      </div>
+    </div>
+  </div>
+`).join('');
+
+        // ===== WORKFLOWS =====
+        document.getElementById('workflowsList').innerHTML = workflows.map((w, i) => `
+  <div class="wf-card" id="wf-${i}" onclick="this.classList.toggle('expanded')">
+    <h3><span>${w.icon}</span> ${w.name}</h3>
+    <div class="trigger">⚡ Trigger: ${w.trigger}</div>
+    <div class="wf-steps">
+      ${w.steps.map(s => `<div class="wf-step">
+        <div class="wf-step-dot ${s.dot}">${s.dot === 'branch' ? '⑂' : s.dot === 'end' ? '✓' : s.dot === 'alert' ? '!' : '→'}</div>
+        <div class="wf-step-text">${s.t.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</div>
+      </div>`).join('')}
+    </div>
+  </div>
+`).join('');
+
+        // ===== REPORTS =====
+        document.getElementById('reportGrid').innerHTML = reports.map(r => `
+  <div class="report-item"><h4>${r.n}</h4><p>${r.d}</p></div>
+`).join('');
+
+        // ===== PRINCIPLES =====
+        document.getElementById('principlesList').innerHTML = principles.map((p, i) => `
+  <div class="principle">
+    <span class="principle-num">${i + 1}</span>
+    <div class="principle-text"><h4>${p.n}</h4><p>${p.d}</p></div>
+  </div>
+`).join('');
+
+        // ===== SIDEBAR NAV SCROLL =====
+        function scrollTo(id) {
+            document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+            if (window.innerWidth <= 900) toggleSidebar();
+        }
+
+        const observer = new IntersectionObserver(entries => {
+            entries.forEach(e => {
+                if (e.isIntersecting) {
+                    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                    document.querySelector(`.nav-item[data-section="${e.target.id}"]`)?.classList.add('active');
+                }
+            });
+        }, { threshold: 0.2, rootMargin: '-80px 0px -60% 0px' });
+        document.querySelectorAll('.section').forEach(s => observer.observe(s));
+
+        // ===== MOBILE SIDEBAR =====
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.querySelector('.sidebar-overlay').classList.toggle('open');
+        }
+    </script>
+</body>
+
+</html>
